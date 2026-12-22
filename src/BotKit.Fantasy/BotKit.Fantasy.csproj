@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Fantasy-Next 客户端适配层：为 BotKit 提供独立调度线程上的 Fantasy.Client.Run 运行时。
+    协议程序集初始化由使用方通过 initialize 回调传入（例如 new Xxx_AssemblyInitializer().Initialize）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BotKit.Fantasy</AssemblyName>
+    <RootNamespace>BotKit.Fantasy</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Fantasy-Next.DotNet" Version="1.0.5" />
+    <ProjectReference Include="..\BotKit.Core\BotKit.Core.csproj" />
+  </ItemGroup>
+
+</Project>

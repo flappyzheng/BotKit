@@ -1,0 +1,25 @@
+# Build results
+bin/
+obj/
+out/
+artifacts/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Test results
+TestResults/
+*.trx
+coverage.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local logs / reports
+*.log
+botkit-*.json

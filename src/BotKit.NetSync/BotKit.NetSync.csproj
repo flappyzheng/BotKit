@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NetSync 适配层：提供一个带独立驱动的 NetWorld 客户端，供 BotKit 场景调用。
+    默认引用工作区同级 NetSync 仓库（可通过 -p:NetSyncRoot=... 覆盖）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>BotKit.NetSync</AssemblyName>
+    <RootNamespace>BotKit.NetSync</RootNamespace>
+    <NetSyncRoot Condition="'$(NetSyncRoot)' == ''">$(MSBuildThisFileDirectory)..\..\..\NetSync\</NetSyncRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BotKit.Core\BotKit.Core.csproj" />
+    <ProjectReference Include="$(NetSyncRoot)Server~\NetSync.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BotKit.Core/BotKit.Core.csproj" />
+    <Project Path="src/BotKit.Fantasy/BotKit.Fantasy.csproj" />
+    <Project Path="src/BotKit.NetSync/BotKit.NetSync.csproj" />
+    <Project Path="src/BotKit.Cli/BotKit.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BotKit.Core.Tests/BotKit.Core.Tests.csproj" />
+    <Project Path="tests/BotKit.Fantasy.Tests/BotKit.Fantasy.Tests.csproj" />
+    <Project Path="tests/BotKit.NetSync.Tests/BotKit.NetSync.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/BotKit.SamplePlugin/BotKit.SamplePlugin.csproj" />
+  </Folder>
+</Solution>

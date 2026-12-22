@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 示例插件：向 BotKit CLI 暴露一个 sample 场景，演示 Setup/Step/Think/Cleanup 与 ScenarioArgs。 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>BotKit.SamplePlugin</AssemblyName>
+    <RootNamespace>BotKit.SamplePlugin</RootNamespace>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BotKit.Core\BotKit.Core.csproj" Private="false" />
+  </ItemGroup>
+
+</Project>

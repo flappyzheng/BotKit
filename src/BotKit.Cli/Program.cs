@@ -150,7 +150,17 @@ internal static class Program
         };
 
         var runner = new BotRunner();
-        var result = await runner.RunAsync(scenario, loadOptions, cts.Token);
+        LoadTestResult result;
+        try
+        {
+            result = await runner.RunAsync(scenario, loadOptions, cts.Token);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine("运行失败: " + ex.Message);
+            return 1;
+        }
+
         ConsoleReportWriter.Write(result);
 
         if (!string.IsNullOrWhiteSpace(options.ReportPath))

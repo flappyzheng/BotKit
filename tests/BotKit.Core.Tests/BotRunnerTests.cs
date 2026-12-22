@@ -251,6 +251,42 @@ public class BotRunnerTests
     }
 
     [Fact]
+    public async Task ScenarioStartAndFinishHooksWrapAllBots()
+    {
+        var events = new List<string>();
+        var gate = new object();
+        void Add(string e) { lock (gate) events.Add(e); }
+
+        var scenario = new BotScenarioBuilder("hooks")
+            .OnStart(() => Add("start"))
+            .Setup("setup", ctx => { Add("setup-" + ctx.BotIndex); return Task.CompletedTask; })
+            .Step("work", ctx => { Add("work-" + ctx.BotIndex); return Task.CompletedTask; })
+            .OnFinish(() => Add("finish"))
+            .Build();
+
+        var result = await new BotRunner().RunAsync(scenario, new LoadTestOptions { Bots = 2, Iterations = 2 });
+
+        Assert.True(result.Passed);
+        Assert.Equal("start", events[0]);
+        Assert.Equal("finish", events[^1]);
+        Assert.Equal(1, events.Count(e => e == "finish"));
+        Assert.Equal(4, events.Count(e => e.StartsWith("work-")));
+    }
+
+    [Fact]
+    public async Task ScenarioFinishRunsWhenOnStartFails()
+    {
+        var finished = false;
+        var scenario = new BotScenarioBuilder("hooks-fail")
+            .OnStart(() => throw new InvalidOperationException("boot failed"))
+            .OnFinish(() => finished = true)
+            .Build();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new BotRunner().RunAsync(scenario, new LoadTestOptions { Bots = 1 }));
+        Assert.True(finished);
+    }
+
+    [Fact]
     public void ReportWritersRenderTextAndJson()
     {
         var result = new LoadTestResult(

@@ -10,7 +10,7 @@
 
 ## 特性
 
-- **场景模型**：`Setup`（每 Bot 一次）→ `Work`（按 `Iterations` 或 `Duration` 循环）→ `Cleanup`（必定执行，支持超时）
+- **场景模型**：`OnStart`（整轮压测开始一次）→ `Setup`（每 Bot 一次）→ `Work`（按 `Iterations` 或 `Duration` 循环）→ `Cleanup`（每 Bot 必定执行，支持超时）→ `OnFinish`（整轮结束一次）
 - **步骤能力**：单步超时、重试与重试计数、随机 `Think` 等待、`Cleanup` 栈（`RegisterCleanup` / `RegisterDisposable`）
 - **负载模型**：Bot 数量、每秒 Ramp-up、迭代间隔、固定时长窗口（从全部 Bot 拉起后开始计时）
 - **指标**：每步骤 attempts / succeeded / failed / retries、avg / p50 / p90 / p95 / p99 / max 延迟、自定义 Counter
@@ -141,7 +141,8 @@ string json = JsonReportWriter.ToJson(result);
 
 `LoadTestOptions.Iterations` 模式与 `Duration` 模式二选一：`Duration > 0` 时 Work 循环到窗口结束；否则每个 Bot 执行 `Iterations` 次。
 `Duration` 窗口从全部 Bot 拉起（包含 Ramp-up）后开始计时。
-`OnBotCreated` 在 Setup 之前调用，适合写入共享工厂或会话信息到 `ctx.Items`。
+`OnStart()` / `OnFinish()` 是整轮级别的生命周期钩子（所有 Bot 共享一次），适合启动/释放进程级资源（如 `FantasyBotRuntime`）；`OnFinish` 在 `OnStart` 抛异常或外部取消时也会执行。
+`OnBotCreated` 在每个 Bot 创建后、Setup 之前调用，适合写入共享工厂或会话信息到 `ctx.Items`。
 `result.Passed` 在未取消、`BotsFailed == 0` 且所有阈值满足时为 `true`；重试后最终成功的步骤不算 Bot 失败，但会计入 `ErrorsTotal` 与 `ErrorRate`。
 
 ## Fantasy 适配（BotKit.Fantasy）

@@ -30,37 +30,60 @@ namespace BotKit
 
             var botCount = options.Bots;
             var durationMode = options.Duration > TimeSpan.Zero;
-            var runState = new RunState();            var tasks = new Task[botCount];
+            var runState = new RunState();
+            var tasks = new Task[botCount];
 
-            var launchStart = BotClock.UtcNow;
-            for (var i = 0; i < botCount; i++)
+            try
             {
-                var index = i;
-                tasks[i] = Task.Run(() => RunBotAsync(scenario, options, metrics, index, workToken, launchStart, externalCts.Token, runState));
-            }
+                if (scenario.OnStart != null)
+                {
+                    await scenario.OnStart().ConfigureAwait(false);
+                }
 
-            if (durationMode)
+                var launchStart = BotClock.UtcNow;
+                for (var i = 0; i < botCount; i++)
+                {
+                    var index = i;
+                    tasks[i] = Task.Run(() => RunBotAsync(scenario, options, metrics, index, workToken, launchStart, externalCts.Token, runState));
+                }
+
+                if (durationMode)
+                {
+                    var rampTotalMs = options.RampUpPerSecond > 0 && botCount > 1
+                        ? (botCount - 1) * 1000.0 / options.RampUpPerSecond
+                        : 0;
+                    var totalMs = rampTotalMs + options.Duration.TotalMilliseconds;
+                    var remaining = totalMs - BotClock.ElapsedMs(launchStart, BotClock.UtcNow);
+                    if (remaining <= 0)
+                    {
+                        deadlineCts.Cancel();
+                    }
+                    else if (remaining < int.MaxValue)
+                    {
+                        deadlineCts.CancelAfter((int)Math.Ceiling(remaining));
+                    }
+                    else
+                    {
+                        deadlineCts.CancelAfter(int.MaxValue - 1);
+                    }
+                }
+
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            }
+            finally
             {
-                var rampTotalMs = options.RampUpPerSecond > 0 && botCount > 1
-                    ? (botCount - 1) * 1000.0 / options.RampUpPerSecond
-                    : 0;
-                var totalMs = rampTotalMs + options.Duration.TotalMilliseconds;
-                var remaining = totalMs - BotClock.ElapsedMs(launchStart, BotClock.UtcNow);
-                if (remaining <= 0)
+                if (scenario.OnFinish != null)
                 {
-                    deadlineCts.Cancel();
-                }
-                else if (remaining < int.MaxValue)
-                {
-                    deadlineCts.CancelAfter((int)Math.Ceiling(remaining));
-                }
-                else
-                {
-                    deadlineCts.CancelAfter(int.MaxValue - 1);
+                    try
+                    {
+                        await scenario.OnFinish().ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        options.Log?.Invoke("[scenario] OnFinish failed: " + ex.Message);
+                    }
                 }
             }
-
-            await Task.WhenAll(tasks).ConfigureAwait(false);
 
             var finishedUtc = BotClock.UtcNow;
             var steps = new List<StepSummary>();

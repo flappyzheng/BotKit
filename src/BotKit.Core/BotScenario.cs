@@ -40,15 +40,23 @@ namespace BotKit
     /// </summary>
     public sealed class BotScenario
     {
-        public BotScenario(string name, IReadOnlyList<BotStep> setup, IReadOnlyList<BotStep> work, Func<BotContext, Task>? cleanup)
+        public BotScenario(string name, IReadOnlyList<BotStep> setup, IReadOnlyList<BotStep> work, Func<BotContext, Task>? cleanup, Func<Task>? onStart = null, Func<Task>? onFinish = null)
         {
             Name = string.IsNullOrWhiteSpace(name) ? "default" : name!;
             Setup = setup ?? Array.Empty<BotStep>();
             Work = work ?? Array.Empty<BotStep>();
             Cleanup = cleanup;
+            OnStart = onStart;
+            OnFinish = onFinish;
         }
 
         public string Name { get; }
+
+        /// <summary>每次 RunAsync 启动 Bot 之前执行一次（适合启动进程级共享资源，如 Fantasy Runtime）。</summary>
+        public Func<Task>? OnStart { get; }
+
+        /// <summary>所有 Bot 收尾后执行一次（无论成功/失败/取消，适合释放 OnStart 创建的资源）。</summary>
+        public Func<Task>? OnFinish { get; }
 
         /// <summary>每个 Bot 只执行一次（登录、连接、进厅等）。</summary>
         public IReadOnlyList<BotStep> Setup { get; }
@@ -68,6 +76,8 @@ namespace BotKit
         private readonly List<BotStep> _setup = new List<BotStep>();
         private readonly List<BotStep> _work = new List<BotStep>();
         private Func<BotContext, Task>? _cleanup;
+        private Func<Task>? _onStart;
+        private Func<Task>? _onFinish;
 
         public BotScenarioBuilder(string name)
         {
@@ -134,9 +144,51 @@ namespace BotKit
             return this;
         }
 
+        /// <summary>整轮压测开始前执行一次（启动进程级共享资源）。</summary>
+        public BotScenarioBuilder OnStart(Func<Task> onStart)
+        {
+            _onStart = onStart;
+            return this;
+        }
+
+        public BotScenarioBuilder OnStart(Action onStart)
+        {
+            if (onStart != null)
+            {
+                _onStart = () =>
+                {
+                    onStart();
+                    return Task.CompletedTask;
+                };
+            }
+
+            return this;
+        }
+
+        /// <summary>整轮压测结束后执行一次（无论成功/失败/取消，释放 OnStart 创建的资源）。</summary>
+        public BotScenarioBuilder OnFinish(Func<Task> onFinish)
+        {
+            _onFinish = onFinish;
+            return this;
+        }
+
+        public BotScenarioBuilder OnFinish(Action onFinish)
+        {
+            if (onFinish != null)
+            {
+                _onFinish = () =>
+                {
+                    onFinish();
+                    return Task.CompletedTask;
+                };
+            }
+
+            return this;
+        }
+
         public BotScenario Build()
         {
-            return new BotScenario(_name, _setup.ToArray(), _work.ToArray(), _cleanup);
+            return new BotScenario(_name, _setup.ToArray(), _work.ToArray(), _cleanup, _onStart, _onFinish);
         }
     }
 
